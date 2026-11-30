@@ -82,7 +82,30 @@ class ElectionStore {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        return {
+          organization: parsed.organization || initialOrganization,
+          elections: Array.isArray(parsed.elections) ? parsed.elections : sampleElections,
+          activeElectionId: parsed.activeElectionId || 'el-2026-ug-src',
+          positions: Array.isArray(parsed.positions) ? parsed.positions : samplePositions,
+          candidates: Array.isArray(parsed.candidates) ? parsed.candidates : sampleCandidates,
+          voters: Array.isArray(parsed.voters) ? parsed.voters : sampleVoters,
+          ballotReceipts: Array.isArray(parsed.ballotReceipts) ? parsed.ballotReceipts : [
+            {
+              id: 'rcpt-prev-1',
+              electionId: 'el-2026-ug-src',
+              receiptReference: 'EBX-7F92-4891',
+              voterHash: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3',
+              timestamp: '2026-10-08T09:14:22Z'
+            }
+          ],
+          anonymousVotes: Array.isArray(parsed.anonymousVotes) ? parsed.anonymousVotes : [],
+          auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : sampleAuditEvents,
+          supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : sampleSupportTickets,
+          systemHealth: parsed.systemHealth || sampleSystemHealth,
+          currentRole: parsed.currentRole || 'admin',
+          currentVoterSession: parsed.currentVoterSession || null,
+        };
       }
     } catch {
       // LocalStorage error or SSR, fallback to default
@@ -111,6 +134,63 @@ class ElectionStore {
       currentRole: 'admin',
       currentVoterSession: null,
     };
+  }
+
+  public exportBackup(): string {
+    const payload = {
+      version: '1.0.0',
+      exportedAt: new Date().toISOString(),
+      platform: 'ELECTUS Civic Infrastructure',
+      organization: this.state.organization,
+      data: {
+        elections: this.state.elections,
+        positions: this.state.positions,
+        candidates: this.state.candidates,
+        voters: this.state.voters,
+        ballotReceipts: this.state.ballotReceipts,
+        anonymousVotes: this.state.anonymousVotes,
+        auditEvents: this.state.auditEvents,
+        supportTickets: this.state.supportTickets,
+        systemHealth: this.state.systemHealth,
+      },
+      checksum: generateCryptoHash(JSON.stringify(this.state.ballotReceipts) + this.state.auditEvents.length),
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  public importBackup(jsonString: string): { success: boolean; error?: string } {
+    try {
+      const parsed = JSON.parse(jsonString);
+      if (!parsed.data || !Array.isArray(parsed.data.elections)) {
+        return { success: false, error: 'Invalid Electus backup format: missing core election data array.' };
+      }
+      this.state = {
+        organization: parsed.organization || this.state.organization,
+        elections: parsed.data.elections,
+        activeElectionId: parsed.data.elections[0]?.id || this.state.activeElectionId,
+        positions: Array.isArray(parsed.data.positions) ? parsed.data.positions : [],
+        candidates: Array.isArray(parsed.data.candidates) ? parsed.data.candidates : [],
+        voters: Array.isArray(parsed.data.voters) ? parsed.data.voters : [],
+        ballotReceipts: Array.isArray(parsed.data.ballotReceipts) ? parsed.data.ballotReceipts : [],
+        anonymousVotes: Array.isArray(parsed.data.anonymousVotes) ? parsed.data.anonymousVotes : [],
+        auditEvents: Array.isArray(parsed.data.auditEvents) ? parsed.data.auditEvents : [],
+        supportTickets: Array.isArray(parsed.data.supportTickets) ? parsed.data.supportTickets : [],
+        systemHealth: parsed.data.systemHealth || sampleSystemHealth,
+        currentRole: this.state.currentRole,
+        currentVoterSession: null,
+      };
+      this.logAuditEvent(
+        'security_alert',
+        'SYSTEM-BACKUP',
+        `Full system vault backup successfully restored. Loaded ${this.state.elections.length} elections and ${this.state.ballotReceipts.length} sealed receipts.`,
+        { restoreDate: new Date().toISOString() }
+      );
+      this.saveState();
+      return { success: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown parsing error';
+      return { success: false, error: `Failed to restore backup: ${msg}` };
+    }
   }
 
   private saveState() {
@@ -876,6 +956,43 @@ class ElectionStore {
     this.saveState();
     return newPos;
   }
+
+  public deletePosition(positionId: string) {
+    this.state.positions = this.state.positions.filter(p => p.id !== positionId);
+    this.state.candidates = this.state.candidates.filter(c => c.positionId !== positionId);
+    this.saveState();
+  }
+
+  public deleteCandidate(candidateId: string) {
+    this.state.candidates = this.state.candidates.filter(c => c.id !== candidateId);
+    this.saveState();
+  }
+
+  public updateOrganization(updates: Partial<Organization>) {
+    this.state.organization = {
+      ...this.state.organization,
+      ...updates,
+    };
+    this.logAuditEvent(
+      'organization_updated',
+      this.state.organization.name,
+      `Organization profile updated: ${this.state.organization.name} (${this.state.organization.type})`
+    );
+    this.saveState();
+  }
+
+  public updateElection(electionId: string, updates: Partial<Election>): boolean {
+    const idx = this.state.elections.findIndex(e => e.id === electionId);
+    if (idx === -1) return false;
+    this.state.elections[idx] = {
+      ...this.state.elections[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    this.saveState();
+    return true;
+  }
+
 
   // Support ticket resolution
   public resolveTicket(ticketId: string) {

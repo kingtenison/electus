@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Election, Position, Candidate } from '../types/election';
+import React, { useState } from 'react';
+import { Candidate } from '../types/election';
 import { electionStore, ElectusState } from '../services/electionStore';
 import { 
   Vote, 
@@ -8,13 +8,13 @@ import {
   ArrowRight, 
   ArrowLeft, 
   Check, 
-  Clock, 
   Lock, 
-  FileText, 
   AlertCircle, 
   Eye, 
   Printer, 
-  LogOut 
+  LogOut,
+  Copy,
+  Sparkles 
 } from 'lucide-react';
 import { CandidateManifestoModal } from '../components/CandidateManifestoModal';
 
@@ -31,8 +31,13 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
   const positions = electionStore.getElectionPositions(activeElection.id);
   const allCandidates = state.candidates.filter(c => c.electionId === activeElection.id);
 
-  // Phases: 'auth' -> 'voting' -> 'review' -> 'confirmation_modal' -> 'success'
-  const [phase, setPhase] = useState<'auth' | 'voting' | 'review' | 'success'>('auth');
+  // Initialize phase derived from active session
+  const [phase, setPhase] = useState<'auth' | 'voting' | 'review' | 'success'>(() => {
+    if (state.currentVoterSession?.verified && state.currentVoterSession.electionId === activeElection.id) {
+      return 'voting';
+    }
+    return 'auth';
+  });
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   // Auth Inputs
@@ -52,22 +57,33 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
 
   // Manifesto modal
   const [inspectedCandidate, setInspectedCandidate] = useState<Candidate | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
 
-  // Preload voter session if active
-  useEffect(() => {
-    if (state.currentVoterSession && state.currentVoterSession.verified && state.currentVoterSession.electionId === activeElection.id) {
-      setPhase('voting');
-    }
-  }, [state.currentVoterSession, activeElection.id]);
+  // Derive effective phase based on active voter session
+  const isSessionActive = Boolean(state.currentVoterSession?.verified && state.currentVoterSession.electionId === activeElection.id);
+  const currentPhase: 'auth' | 'voting' | 'review' | 'success' = 
+    (!isSessionActive && phase !== 'success') ? 'auth' : phase;
 
   const currentPosition = positions[currentPositionIndex];
   const positionCandidates = currentPosition ? electionStore.getPositionCandidates(currentPosition.id) : [];
 
   // Handle Demo Quick-Select Voter
-  const handleQuickDemoVoter = (id: string, otp: string) => {
+  const handleQuickDemoVoter = (id: string, otp: string, autoLogin: boolean = true) => {
     setVoterIdInput(id);
     setOtpInput(otp);
     setAuthError('');
+    if (autoLogin) {
+      setAuthLoading(true);
+      setTimeout(() => {
+        const res = electionStore.authenticateVoter(activeElection.id, id, otp);
+        setAuthLoading(false);
+        if (res.success && res.voter) {
+          setPhase('voting');
+        } else {
+          setAuthError(res.error || 'Authentication failed. Please verify credentials.');
+        }
+      }, 200);
+    }
   };
 
   // Authenticate voter
@@ -132,6 +148,14 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
     }
   };
 
+  const handleCopyReceipt = () => {
+    if (ballotReceiptCode) {
+      navigator.clipboard.writeText(ballotReceiptCode);
+      setCopiedReceipt(true);
+      setTimeout(() => setCopiedReceipt(false), 3000);
+    }
+  };
+
   const handlePrintReceipt = () => {
     window.print();
   };
@@ -170,7 +194,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
             </div>
           </div>
 
-          {phase !== 'auth' && (
+          {currentPhase !== 'auth' && (
             <button 
               onClick={handleExit}
               title="End session"
@@ -182,14 +206,14 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
         </div>
 
         {/* PHASE 1: VOTER AUTHENTICATION (PRD Section 34 & 35) */}
-        {phase === 'auth' && (
+        {currentPhase === 'auth' && (
           <div className="card" style={{ padding: '32px 24px' }}>
             <div style={{ textAlign: 'center', marginBottom: '28px' }}>
               <div style={{ 
                 width: '54px', 
                 height: '54px', 
                 borderRadius: '50%', 
-                background: '#E8F7F2', 
+                background: 'var(--sky-soft)', 
                 color: 'var(--emerald)',
                 display: 'flex',
                 alignItems: 'center',
@@ -199,12 +223,94 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
                 <Lock size={26} />
               </div>
               <h2 style={{ fontSize: '22px', color: 'var(--navy)', marginBottom: '6px' }}>
-                Voter Verification
+                Sign in to vote
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: '1.5' }}>
-                Enter your institutional Student ID / Membership Number and verification One-Time Passcode (OTP).
+                Enter your ID and the 6-digit code sent to you.
               </p>
             </div>
+
+            {/* Quick Demo Instant Access Callout */}
+            <div style={{ 
+              background: '#F0FDF4', 
+              border: '1px solid #BBF7D0', 
+              borderRadius: 'var(--radius-md)', 
+              padding: '14px 16px', 
+              marginBottom: '20px', 
+              display: 'flex', 
+              justifyContent: 'space-between', 
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#166534', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={16} color="var(--emerald)" /> Just exploring?
+                </div>
+                <div style={{ fontSize: '12px', color: '#15803D', marginTop: '2px' }}>
+                  Try the ballot instantly with a demo voter.
+                </div>
+              </div>
+              <button 
+                type="button" 
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  if (activeElection.status !== 'live') {
+                    const liveEl = state.elections.find(e => e.status === 'live');
+                    if (liveEl) {
+                      electionStore.setActiveElection(liveEl.id);
+                      setTimeout(() => {
+                        electionStore.authenticateVoter(liveEl.id, '10928374', '482910');
+                        setPhase('voting');
+                      }, 100);
+                      return;
+                    }
+                  }
+                  handleQuickDemoVoter('10928374', '482910', true);
+                }}
+              >
+                {activeElection.status === 'live' ? 'Try the ballot →' : 'Open live election →'}
+              </button>
+            </div>
+
+            {/* Non-Live Advisory Banner */}
+            {activeElection.status !== 'live' && (
+              <div style={{ 
+                background: 'var(--flame-soft)', 
+                border: '1px solid #FDE68A', 
+                borderRadius: 'var(--radius-md)', 
+                padding: '14px', 
+                color: '#B45309',
+                fontSize: '13px',
+                lineHeight: '1.5',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                marginBottom: '20px'
+              }}>
+                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <strong>Voting is not open yet</strong>
+                  <div style={{ marginTop: '3px', fontSize: '12.5px' }}>
+                    {activeElection.status === 'scheduled' && `Voting opens on ${new Date(activeElection.startDate).toLocaleString()}.`}
+                    {(activeElection.status === 'closed' || activeElection.status === 'results_finalized' || activeElection.status === 'published') && (
+                      <div>
+                        Voting has ended. The results are ready to view.
+                        <button 
+                          type="button"
+                          className="btn btn-outline-emerald btn-sm" 
+                          style={{ marginTop: '8px', display: 'inline-flex' }} 
+                          onClick={() => onNavigateToResults(activeElection.id)}
+                        >
+                          View results
+                        </button>
+                      </div>
+                    )}
+                    {activeElection.status === 'draft' && 'This election is still being set up.'}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Error Banner */}
             {authError && (
@@ -227,7 +333,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
 
             <form onSubmit={handleAuthenticate}>
               <div className="form-group">
-                <label className="form-label">Student ID / Staff ID / Member ID</label>
+                <label className="form-label">Your ID</label>
                 <input 
                   type="text" 
                   className="form-input" 
@@ -239,18 +345,18 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Verification OTP Code</label>
+                <label className="form-label">6-digit code</label>
                 <input 
                   type="text" 
                   className="form-input" 
-                  placeholder="6-digit verification passcode" 
+                  placeholder="Enter your code" 
                   value={otpInput}
                   onChange={e => setOtpInput(e.target.value)}
                   required
                   maxLength={6}
                 />
                 <div className="form-hint">
-                  Demo code: Use the provided OTP or &quot;123456&quot; for testing.
+                  Demo code: 123456
                 </div>
               </div>
 
@@ -264,48 +370,11 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
               </button>
             </form>
 
-            {/* Quick Demo Testing Helpers */}
-            <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
-              <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: '10px', textAlign: 'center' }}>
-                TEST ROSTER SCENARIOS (CLICK TO AUTOFILL)
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <button 
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ justifyContent: 'space-between', fontSize: '12px' }}
-                  onClick={() => handleQuickDemoVoter('10928374', '482910')}
-                >
-                  <span>Kofi Mensah Boateng (Eligible • Uncast)</span>
-                  <span className="crypto-badge">ID: 10928374 • OTP: 482910</span>
-                </button>
-
-                <button 
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ justifyContent: 'space-between', fontSize: '12px' }}
-                  onClick={() => handleQuickDemoVoter('10928375', '591024')}
-                >
-                  <span>Abena Serwaa Osei (Eligible • Uncast)</span>
-                  <span className="crypto-badge">ID: 10928375 • OTP: 591024</span>
-                </button>
-
-                <button 
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ justifyContent: 'space-between', fontSize: '12px', background: '#FEF2F2', borderColor: '#FECACA' }}
-                  onClick={() => handleQuickDemoVoter('10928376', '772183')}
-                >
-                  <span style={{ color: 'var(--danger)' }}>Kwaku Frimpong (Already Voted Guard)</span>
-                  <span className="crypto-badge">Tests Double-Vote Block</span>
-                </button>
-              </div>
-            </div>
           </div>
         )}
 
         {/* PHASE 2: BALLOT EXPERIENCE (PRD Section 36 & 37) */}
-        {phase === 'voting' && currentPosition && (
+        {currentPhase === 'voting' && currentPosition && (
           <div>
             {/* Step Progress Tracker (PRD Section 37) */}
             <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', marginBottom: '16px' }}>
@@ -388,7 +457,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
                           </div>
                         </div>
 
-                        <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.45', marginBottom: '10px' }}>
+                        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.45', marginBottom: '10px' }}>
                           {cand.biography}
                         </p>
 
@@ -468,7 +537,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
         )}
 
         {/* PHASE 3: REVIEW BALLOT (PRD Section 38) */}
-        {phase === 'review' && (
+        {currentPhase === 'review' && (
           <div className="card" style={{ padding: '28px 24px' }}>
             <h2 style={{ fontSize: '20px', color: 'var(--navy)', marginBottom: '6px' }}>
               Review Your Ballot
@@ -484,7 +553,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
                 const isAbstain = selectedIds[0] === 'abstain';
 
                 return (
-                  <div key={pos.id} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '16px', background: '#F8FAFC' }}>
+                  <div key={pos.id} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '16px', background: 'var(--surface-alt)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--navy)' }}>
                         {pos.title}
@@ -543,7 +612,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
                 width: '56px', 
                 height: '56px', 
                 borderRadius: '50%', 
-                background: '#FEF3C7', 
+                background: 'var(--flame-soft)', 
                 color: '#B45309',
                 display: 'flex',
                 alignItems: 'center',
@@ -558,7 +627,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
               </h2>
 
               <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6', marginBottom: '24px' }}>
-                Once submitted, your vote is recorded in the anonymous vault and cannot be changed or resubmitted.
+                Once you cast your vote it can&apos;t be changed. You&apos;ll get a reference code as proof.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -574,13 +643,13 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
         )}
 
         {/* PHASE 5: VOTE SUCCESS & RECEIPT (PRD Section 40) */}
-        {phase === 'success' && (
+        {currentPhase === 'success' && (
           <div className="card" style={{ padding: '36px 24px', textAlign: 'center' }}>
             <div style={{ 
               width: '64px', 
               height: '64px', 
               borderRadius: '50%', 
-              background: '#E8F7F2', 
+              background: 'var(--sky-soft)', 
               color: 'var(--emerald)',
               display: 'flex',
               alignItems: 'center',
@@ -595,11 +664,10 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
             </h2>
 
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.5', maxWidth: '440px', margin: '0 auto 24px auto' }}>
-              Your ballot choices have been cryptographically detached and recorded in the anonymous vault. 
-              Keep your participation reference below for verification.
+              Thanks — your vote is in. Keep the reference below to confirm it was counted.
             </p>
 
-            {/* Cryptographic Receipt Box */}
+            {/* Receipt */}
             <div style={{ 
               background: 'var(--bg-warm)', 
               border: '1px solid var(--border)', 
@@ -610,10 +678,10 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
                 <span style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
-                  BALLOT PARTICIPATION RECEIPT
+                  YOUR RECEIPT
                 </span>
-                <span className="crypto-badge" style={{ background: '#E8F7F2', color: 'var(--emerald)' }}>
-                  SEALED
+                <span className="crypto-badge" style={{ background: 'var(--sky-soft)', color: 'var(--emerald)' }}>
+                  COUNTED
                 </span>
               </div>
 
@@ -629,7 +697,7 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
                 </div>
 
                 <div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>BALLOT REFERENCE CODE</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>REFERENCE CODE</div>
                   <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--emerald)' }}>
                     {ballotReceiptCode}
                   </div>
@@ -637,13 +705,17 @@ export const VoterPortalView: React.FC<VoterPortalViewProps> = ({
               </div>
 
               <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', lineHeight: '1.5', borderTop: '1px dashed var(--border)', paddingTop: '10px' }}>
-                Note: This reference proves participation in the election audit without revealing your confidential candidate choices.
+                Keep this code to check that your vote was counted. It doesn&apos;t show who you voted for.
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-secondary" onClick={handleCopyReceipt}>
+                {copiedReceipt ? <Check size={15} color="var(--emerald)" /> : <Copy size={15} />}
+                {copiedReceipt ? 'Copied!' : 'Copy code'}
+              </button>
               <button className="btn btn-secondary" onClick={handlePrintReceipt}>
-                <Printer size={15} /> Print / Save Receipt
+                <Printer size={15} /> Print receipt
               </button>
               <button className="btn btn-primary" onClick={() => onNavigateToResults(activeElection.id)}>
                 View Live Results

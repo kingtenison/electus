@@ -92,7 +92,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
             </div>
 
             <div style={{ textAlign: 'right' }}>
-              <div className="crypto-badge" style={{ background: '#E8F7F2', borderColor: 'var(--emerald-border)', color: 'var(--emerald)' }}>
+              <div className="crypto-badge" style={{ background: 'var(--sky-soft)', borderColor: 'var(--emerald-border)', color: 'var(--emerald)' }}>
                 <ShieldCheck size={14} /> SECURE VERIFIED
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px' }}>
@@ -142,7 +142,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
 
             {resultsSummary.positions.map(pos => (
               <div key={pos.positionId} style={{ marginBottom: '20px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-                <div style={{ background: '#F8FAFC', padding: '10px 16px', fontWeight: 700, fontSize: '13px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ background: 'var(--surface-alt)', padding: '10px 16px', fontWeight: 700, fontSize: '13px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between' }}>
                   <span>{pos.positionTitle}</span>
                   <span className="num-tabular" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
                     Total Ballots Scrutinized: {pos.totalVotesCast.toLocaleString()}
@@ -174,10 +174,10 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
             ))}
           </div>
 
-          {/* Immutable Audit Trail Section */}
+          {/* Activity log */}
           <div style={{ marginBottom: '32px' }}>
             <h3 style={{ fontSize: '16px', color: 'var(--navy)', marginBottom: '14px' }}>
-              2. Immutable Administrative Audit Ledger
+              2. Activity log
             </h3>
             <div className="table-container">
               <table className="table">
@@ -208,7 +208,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
                         </span>
                       </td>
                       <td style={{ fontSize: '12px' }}>{evt.affectedResource}</td>
-                      <td style={{ fontSize: '12px', color: '#475569' }}>{evt.details}</td>
+                      <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{evt.details}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -216,12 +216,12 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
             </div>
           </div>
 
-          {/* Cryptographic Proof & Sign-off Block */}
+          {/* Sign-off */}
           <div style={{ 
             border: '1px solid var(--border)', 
             borderRadius: 'var(--radius-lg)', 
             padding: '24px', 
-            background: '#F8FAFC',
+            background: 'var(--surface-alt)',
             marginTop: '28px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--emerald)', fontWeight: 700, marginBottom: '10px' }}>
@@ -229,13 +229,13 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
               <span>Independent Integrity & Non-Repudiation Certificate</span>
             </div>
             <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '16px' }}>
-              This audit document confirms that the election was executed under cryptographic voter pseudonymization. 
+              This report confirms the election was run as planned. 
               Voter identification was strictly segregated from confidential ballot selections. Zero manual alterations were performed on any submitted ballot records.
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'center', borderTop: '1px dashed var(--border)', paddingTop: '16px' }}>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>ELECTION INTEGRITY SEAL (SHA-256)</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>VERIFIED</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--navy)', wordBreak: 'break-all', fontWeight: 600 }}>
                   {resultsSummary.verificationHash}
                 </div>

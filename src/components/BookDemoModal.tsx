@@ -39,7 +39,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
           <button 
             onClick={onClose}
             style={{ 
-              background: '#F1F5F9', 
+              background: 'var(--surface-alt)', 
               border: 'none', 
               width: '32px', 
               height: '32px', 
@@ -60,7 +60,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
               width: '60px', 
               height: '60px', 
               borderRadius: '50%', 
-              background: '#E8F7F2', 
+              background: 'var(--sky-soft)', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center',

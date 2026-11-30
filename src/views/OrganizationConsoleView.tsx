@@ -5,18 +5,17 @@ import {
   Users, 
   Calendar, 
   ShieldCheck, 
-  ArrowUpRight, 
   Plus, 
-  Eye, 
   Smartphone, 
   BarChart3, 
   SlidersHorizontal, 
   Lock, 
-  Key, 
-  CheckCircle2, 
-  FileText 
+  CheckCircle2,
+  Download,
+  Upload,
+  RefreshCw 
 } from 'lucide-react';
-import { ElectusState } from '../services/electionStore';
+import { ElectusState, electionStore } from '../services/electionStore';
 import { OrganizationOnboardingModal } from '../components/OrganizationOnboardingModal';
 
 interface OrganizationConsoleViewProps {
@@ -34,10 +33,54 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
   onNavigateToManager,
   onNavigateToVote,
   onNavigateToResults,
-  onStartElectionWizard,
+  onStartElectionWizard: _onStartElectionWizard,
 }) => {
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newType, setNewType] = useState('Faculty Representative Election');
+  const [newDesc, setNewDesc] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'roles' | 'security'>('overview');
+  const [backupMsg, setBackupMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handleExportBackup = () => {
+    const jsonStr = electionStore.exportBackup();
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `electus-backup-${new Date().toISOString().substring(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMsg({ type: 'success', text: 'Backup downloaded!' });
+    setTimeout(() => setBackupMsg(null), 4000);
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      const res = electionStore.importBackup(content);
+      if (res.success) {
+        setBackupMsg({ type: 'success', text: 'Backup restored!' });
+      } else {
+        setBackupMsg({ type: 'error', text: res.error || 'Failed to import backup' });
+      }
+      setTimeout(() => setBackupMsg(null), 5000);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleResetDefault = () => {
+    if (window.confirm('Reset all elections, candidate rosters, and voter registrations back to fresh factory demo state?')) {
+      electionStore.resetToDefault();
+      setBackupMsg({ type: 'success', text: 'Platform demo state re-initialized to initial defaults.' });
+      setTimeout(() => setBackupMsg(null), 4000);
+    }
+  };
 
   const { organization, elections } = state;
 
@@ -80,7 +123,7 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
               <h1 style={{ fontSize: '24px', color: 'var(--navy)' }}>
                 {organization.name}
               </h1>
-              <span className="crypto-badge" style={{ background: '#E8F7F2', color: 'var(--emerald)', borderColor: 'var(--emerald-border)' }}>
+              <span className="crypto-badge" style={{ background: 'var(--sky-soft)', color: 'var(--emerald)', borderColor: 'var(--emerald-border)' }}>
                 <ShieldCheck size={13} /> VERIFIED INSTITUTION
               </span>
             </div>
@@ -94,7 +137,7 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
           <button className="btn btn-secondary" onClick={() => setIsOnboardingModalOpen(true)}>
             <Building2 size={15} /> Setup New Organization
           </button>
-          <button className="btn btn-primary" onClick={onStartElectionWizard}>
+          <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
             <Plus size={16} /> Create Election
           </button>
         </div>
@@ -134,40 +177,36 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
             border: '1px solid rgba(255,255,255,0.1)'
           }}>
             <div style={{ fontSize: '13px', color: 'var(--emerald-bright)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
-              EXECUTIVE CONSOLE TELEMETRY
+              OVERVIEW
             </div>
             <h2 style={{ fontSize: '22px', color: '#FFFFFF', marginBottom: '16px' }}>
-              Good afternoon, Dr. Hansen. Your organization has {activeCount} active election{activeCount !== 1 ? 's' : ''}, {totalVoters.toLocaleString()} eligible voters, and {totalVotesCast.toLocaleString()} total ballots recorded.
+              Good afternoon, Dr. Hansen. Here&apos;s where your elections stand.
             </h2>
 
-            {/* Quick Metrics Bar */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-              <div>
-                <div style={{ fontSize: '12px', color: '#94A3B8' }}>ACTIVE ELECTIONS</div>
-                <div style={{ fontSize: '24px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-                  {activeCount} <span style={{ fontSize: '13px', color: '#94A3B8', fontWeight: 500 }}>({scheduledCount} scheduled)</span>
-                </div>
+            {/* Quick Metrics Bar — bento tiles */}
+            <div className="bento-box bento-box--dark">
+              <div className="bento-tile">
+                <div className="bento-tile-label"><Vote size={14} /> Active elections</div>
+                <div className="bento-tile-value num-tabular">{activeCount}</div>
+                <div className="bento-tile-note">{scheduledCount} scheduled • {completedCount} completed</div>
               </div>
 
-              <div>
-                <div style={{ fontSize: '12px', color: '#94A3B8' }}>REGISTERED VOTERS</div>
-                <div style={{ fontSize: '24px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-                  {totalVoters.toLocaleString()}
-                </div>
+              <div className="bento-tile">
+                <div className="bento-tile-label"><Users size={14} /> Registered voters</div>
+                <div className="bento-tile-value num-tabular">{totalVoters.toLocaleString()}</div>
+                <div className="bento-tile-note">Verified registry roll</div>
               </div>
 
-              <div>
-                <div style={{ fontSize: '12px', color: '#94A3B8' }}>TOTAL BALLOTS CAST</div>
-                <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--emerald-bright)' }} className="num-tabular">
-                  {totalVotesCast.toLocaleString()}
-                </div>
+              <div className="bento-tile">
+                <div className="bento-tile-label"><ShieldCheck size={14} /> Total ballots cast</div>
+                <div className="bento-tile-value num-tabular">{totalVotesCast.toLocaleString()}</div>
+                <div className="bento-tile-note">Private count</div>
               </div>
 
-              <div>
-                <div style={{ fontSize: '12px', color: '#94A3B8' }}>OVERALL TURNOUT</div>
-                <div style={{ fontSize: '24px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-                  {overallTurnout}%
-                </div>
+              <div className="bento-tile">
+                <div className="bento-tile-label"><BarChart3 size={14} /> Overall turnout</div>
+                <div className="bento-tile-value num-tabular">{overallTurnout}%</div>
+                <div className="bento-tile-note">Across all elections</div>
               </div>
             </div>
           </div>
@@ -305,7 +344,7 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
                   { name: 'Extend Voting (Requires Logged Reason)', owner: true, admin: true, ret: true, aud: false, sup: false },
                   { name: 'Scrutinize & Finalize Official Results', owner: false, admin: false, ret: true, aud: false, sup: false },
                   { name: 'Publish Certified Public Results', owner: true, admin: true, ret: true, aud: false, sup: false },
-                  { name: 'Inspect Immutable Audit Ledger', owner: true, admin: true, ret: true, aud: true, sup: false },
+                  { name: 'View activity log', owner: true, admin: true, ret: true, aud: true, sup: false },
                   { name: 'Export Official Audit Report', owner: true, admin: true, ret: true, aud: true, sup: false },
                   { name: 'Resolve Voter OTP / Access Tickets', owner: false, admin: true, ret: false, aud: false, sup: true },
                   { name: 'View Confidential Voter Ballot Choices', owner: false, admin: false, ret: false, aud: false, sup: false, note: 'STRICTLY FORBIDDEN BY ARCHITECTURE' },
@@ -319,11 +358,11 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
                         </div>
                       )}
                     </td>
-                    <td style={{ textAlign: 'center' }}>{row.owner ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: '#CBD5E1' }}>—</span>}</td>
-                    <td style={{ textAlign: 'center' }}>{row.admin ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: '#CBD5E1' }}>—</span>}</td>
-                    <td style={{ textAlign: 'center' }}>{row.ret ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: '#CBD5E1' }}>—</span>}</td>
-                    <td style={{ textAlign: 'center' }}>{row.aud ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: '#CBD5E1' }}>—</span>}</td>
-                    <td style={{ textAlign: 'center' }}>{row.sup ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: '#CBD5E1' }}>—</span>}</td>
+                    <td style={{ textAlign: 'center' }}>{row.owner ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
+                    <td style={{ textAlign: 'center' }}>{row.admin ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
+                    <td style={{ textAlign: 'center' }}>{row.ret ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
+                    <td style={{ textAlign: 'center' }}>{row.aud ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
+                    <td style={{ textAlign: 'center' }}>{row.sup ? <CheckCircle2 size={16} color="var(--emerald)" /> : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -341,32 +380,32 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: '#F8FAFC', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--surface-alt)', borderRadius: 'var(--radius-md)' }}>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: '14px' }}>Multi-Factor Authentication (MFA)</div>
                   <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Enforced for all Organization Owners and Returning Officers</div>
                 </div>
-                <span className="crypto-badge" style={{ background: '#E8F7F2', color: 'var(--emerald)' }}>
+                <span className="crypto-badge" style={{ background: 'var(--sky-soft)', color: 'var(--emerald)' }}>
                   ACTIVE
                 </span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: '#F8FAFC', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--surface-alt)', borderRadius: 'var(--radius-md)' }}>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: '14px' }}>Zero-Knowledge Voter Pseudonymization</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Voter Identity Registry completely separated from Anonymous Ballot Vault</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Voter details and votes are kept separate</div>
                 </div>
-                <span className="crypto-badge" style={{ background: '#E8F7F2', color: 'var(--emerald)' }}>
+                <span className="crypto-badge" style={{ background: 'var(--sky-soft)', color: 'var(--emerald)' }}>
                   ENFORCED
                 </span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: '#F8FAFC', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--surface-alt)', borderRadius: 'var(--radius-md)' }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: '14px' }}>Immutable Administrative Audit Stream</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Non-repudiation logging with actor roles, timestamps, and target hashes</div>
+                  <div style={{ fontWeight: 600, fontSize: '14px' }}>Activity log</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>See who changed what, and when</div>
                 </div>
-                <span className="crypto-badge" style={{ background: '#E8F7F2', color: 'var(--emerald)' }}>
+                <span className="crypto-badge" style={{ background: 'var(--sky-soft)', color: 'var(--emerald)' }}>
                   IMMUTABLE
                 </span>
               </div>
@@ -392,6 +431,51 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
               </div>
             </div>
           </div>
+
+          {/* Backup controls */}
+          <div className="card" style={{ gridColumn: '1 / -1', marginTop: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h3 style={{ fontSize: '17px', color: 'var(--navy)', marginBottom: '4px' }}>
+                  Backup your data
+                </h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
+                  Save a copy of your election data for safekeeping.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button className="btn btn-secondary btn-sm" onClick={handleExportBackup}>
+                  <Download size={14} /> Download backup (.json)
+                </button>
+                <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Upload size={14} /> Restore Snapshot
+                  <input 
+                    type="file" 
+                    accept=".json" 
+                    style={{ display: 'none' }} 
+                    onChange={handleImportBackup} 
+                  />
+                </label>
+                <button className="btn btn-outline-danger btn-sm" onClick={handleResetDefault}>
+                  <RefreshCw size={14} /> Reset Demo State
+                </button>
+              </div>
+            </div>
+
+            {backupMsg && (
+              <div style={{ 
+                padding: '10px 14px', 
+                borderRadius: 'var(--radius-sm)', 
+                background: backupMsg.type === 'success' ? '#ECFDF5' : '#FEF2F2', 
+                border: `1px solid ${backupMsg.type === 'success' ? '#A7F3D0' : '#FECACA'}`, 
+                color: backupMsg.type === 'success' ? 'var(--emerald)' : 'var(--danger)', 
+                fontSize: '12.5px',
+                fontWeight: 600
+              }}>
+                {backupMsg.text}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -399,8 +483,94 @@ export const OrganizationConsoleView: React.FC<OrganizationConsoleViewProps> = (
       <OrganizationOnboardingModal 
         isOpen={isOnboardingModalOpen}
         onClose={() => setIsOnboardingModalOpen(false)}
-        onComplete={() => setIsOnboardingModalOpen(false)}
+        onComplete={(data) => {
+          electionStore.updateOrganization({
+            name: data.name,
+            type: data.type,
+            country: data.country,
+            city: data.city,
+            contactEmail: data.contactEmail,
+            contactPhone: data.contactPhone,
+          });
+          setIsOnboardingModalOpen(false);
+        }}
       />
+
+      {/* Create New Election Modal */}
+      {isCreateModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
+          <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: '540px' }}>
+            <h3 style={{ fontSize: '19px', color: 'var(--navy)', marginBottom: '8px' }}>
+              Create New Election
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+              Initialize a new election in Draft state. You can configure positions, candidates, and voter rolls in the wizard.
+            </p>
+
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (!newTitle.trim()) return;
+              const newEl = electionStore.createElection({
+                title: newTitle.trim(),
+                electionType: newType,
+                description: newDesc.trim() || `Official ${newType} conducted by ${organization.name}.`,
+              });
+              setIsCreateModalOpen(false);
+              setNewTitle('');
+              setNewDesc('');
+              onSelectElection(newEl.id);
+            }}>
+              <div className="form-group">
+                <label className="form-label">Election Title</label>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  required 
+                  placeholder="e.g. 2026 Engineering Faculty Representative Election"
+                  value={newTitle}
+                  onChange={e => setNewTitle(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Election Type</label>
+                <select 
+                  className="form-select"
+                  value={newType}
+                  onChange={e => setNewType(e.target.value)}
+                >
+                  <option value="General Student Union Election">General Student Union Election</option>
+                  <option value="Faculty Representative Election">Faculty Representative Election</option>
+                  <option value="Hall of Residence Election">Hall of Residence Election</option>
+                  <option value="Executive Council Election">Executive Council Election</option>
+                  <option value="Department Society Election">Department Society Election</option>
+                  <option value="AGM Corporate Election">AGM Corporate Election</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Description / Mandate</label>
+                <textarea 
+                  className="form-textarea"
+                  rows={3}
+                  placeholder="Official scope and bylaw authority for this election..."
+                  value={newDesc}
+                  onChange={e => setNewDesc(e.target.value)}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setIsCreateModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Initialize Election Draft
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

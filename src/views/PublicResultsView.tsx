@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
 import { 
   ShieldCheck, 
-  CheckCircle2, 
-  BarChart3, 
   FileText, 
-  Printer, 
-  ExternalLink, 
   Search, 
-  Lock, 
-  Calendar,
   Building2,
-  Award
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  Vote,
+  BarChart3
 } from 'lucide-react';
 import { ElectusState, electionStore } from '../services/electionStore';
 import { AuditReportModal } from '../components/AuditReportModal';
@@ -25,7 +23,12 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
   const auditEvents = electionStore.getElectionAuditEvents(activeElection.id);
 
   const [searchReceipt, setSearchReceipt] = useState('');
-  const [verificationResult, setVerificationResult] = useState<string | null>(null);
+  const [verificationResult, setVerificationResult] = useState<{
+    found: boolean;
+    reference: string;
+    timestamp?: string;
+    message: string;
+  } | null>(null);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
 
   const handleVerifyReceipt = (e: React.FormEvent) => {
@@ -37,9 +40,18 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
     );
 
     if (receipt) {
-      setVerificationResult(`Receipt Reference ${receipt.receiptReference} confirmed! Recorded at ${new Date(receipt.timestamp).toLocaleString()}. Ballot verified within certified tally vault.`);
+      setVerificationResult({
+        found: true,
+        reference: receipt.receiptReference,
+        timestamp: new Date(receipt.timestamp).toLocaleString(),
+        message: 'Confirmed — your receipt is valid and your vote is included in the count.'
+      });
     } else {
-      setVerificationResult(`Receipt reference "${searchReceipt}" was not found in the official registry for this election. Ensure the code was entered accurately.`);
+      setVerificationResult({
+        found: false,
+        reference: searchReceipt.trim(),
+        message: `Receipt "${searchReceipt.trim()}" wasn't found. Check the code and try again.`
+      });
     }
   };
 
@@ -62,7 +74,7 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
               <span className={`status-badge status-${isFinalized ? 'finalized' : 'live'}`}>
                 <span className="status-dot" /> {isFinalized ? 'OFFICIAL CERTIFIED RESULTS' : 'LIVE INTERIM RESULTS'}
               </span>
-              <span className="crypto-badge" style={{ background: 'rgba(255,255,255,0.08)', color: '#CBD5E1', border: 'none' }}>
+              <span className="crypto-badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--text-muted)', border: 'none' }}>
                 ID: {activeElection.code}
               </span>
             </div>
@@ -71,7 +83,7 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
               {activeElection.title}
             </h1>
 
-            <div style={{ fontSize: '14px', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ fontSize: '14px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Building2 size={15} color="var(--emerald-bright)" />
               {state.organization.name}
             </div>
@@ -82,44 +94,34 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
             onClick={() => setIsAuditModalOpen(true)}
             style={{ color: '#FFFFFF', borderColor: 'var(--emerald)' }}
           >
-            <FileText size={14} /> View Official Audit Certificate
+            <FileText size={14} /> Download report
           </button>
         </div>
 
-        {/* Turnout & Scrutiny KPI Bar (PRD Section 79) */}
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(4, 1fr)', 
-          gap: '16px', 
-          paddingTop: '20px', 
-          borderTop: '1px solid rgba(255,255,255,0.1)' 
-        }}>
-          <div>
-            <div style={{ fontSize: '11px', color: '#94A3B8', textTransform: 'uppercase' }}>Eligible Voters</div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-              {resultsSummary.totalEligibleVoters.toLocaleString()}
-            </div>
+        {/* Turnout & Scrutiny KPI Bar — bento tiles */}
+        <div className="bento-box bento-box--dark">
+          <div className="bento-tile">
+            <div className="bento-tile-label"><Users size={14} /> Eligible voters</div>
+            <div className="bento-tile-value num-tabular">{resultsSummary.totalEligibleVoters.toLocaleString()}</div>
+            <div className="bento-tile-note">Verified registry roll</div>
           </div>
 
-          <div>
-            <div style={{ fontSize: '11px', color: '#94A3B8', textTransform: 'uppercase' }}>Ballots Submitted</div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--emerald-bright)' }} className="num-tabular">
-              {resultsSummary.totalBallotsSubmitted.toLocaleString()}
-            </div>
+          <div className="bento-tile">
+            <div className="bento-tile-label"><Vote size={14} /> Ballots submitted</div>
+            <div className="bento-tile-value num-tabular">{resultsSummary.totalBallotsSubmitted.toLocaleString()}</div>
+            <div className="bento-tile-note">Anonymous tally</div>
           </div>
 
-          <div>
-            <div style={{ fontSize: '11px', color: '#94A3B8', textTransform: 'uppercase' }}>Final Turnout</div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-              {resultsSummary.turnoutPercentage}%
-            </div>
+          <div className="bento-tile">
+            <div className="bento-tile-label"><BarChart3 size={14} /> Final turnout</div>
+            <div className="bento-tile-value num-tabular">{resultsSummary.turnoutPercentage}%</div>
+            <div className="bento-tile-note">Certified participation</div>
           </div>
 
-          <div>
-            <div style={{ fontSize: '11px', color: '#94A3B8', textTransform: 'uppercase' }}>Integrity Seal</div>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--emerald-bright)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
-              {resultsSummary.verificationHash.substring(0, 18)}...
-            </div>
+          <div className="bento-tile">
+            <div className="bento-tile-label"><ShieldCheck size={14} /> Verification</div>
+            <div className="bento-tile-value">Verified</div>
+            <div className="bento-tile-note">Results checked</div>
           </div>
         </div>
       </div>
@@ -129,7 +131,7 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
         {resultsSummary.positions.map(pos => (
           <div key={pos.positionId} className="card" style={{ padding: '0', overflow: 'hidden' }}>
             <div style={{ 
-              background: '#F8FAFC', 
+              background: 'var(--surface-alt)', 
               padding: '16px 24px', 
               borderBottom: '1px solid var(--border)',
               display: 'flex',
@@ -167,7 +169,7 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
                           <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>{cand.fullName}</span>
                             {cand.isWinner && (
-                              <span style={{ background: '#E8F7F2', color: 'var(--emerald)', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
+                              <span style={{ background: 'var(--sky-soft)', color: 'var(--emerald)', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
                                 ● WINNER / ELECTED
                               </span>
                             )}
@@ -194,7 +196,7 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
                         className="progress-bar-fill" 
                         style={{ 
                           width: `${cand.percentage}%`,
-                          backgroundColor: cand.isWinner ? 'var(--emerald)' : '#94A3B8'
+                          backgroundColor: cand.isWinner ? 'var(--emerald)' : 'var(--text-muted)'
                         }} 
                       />
                     </div>
@@ -207,13 +209,13 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
       </div>
 
       {/* Public Receipt Verification Tool (PRD Section 47) */}
-      <div className="card" style={{ background: '#F8FAFC', border: '1px solid var(--border)' }}>
+      <div className="card" style={{ background: 'var(--surface-alt)', border: '1px solid var(--border)' }}>
         <div style={{ maxWidth: '640px', margin: '0 auto', textAlign: 'center' }}>
           <div style={{ 
             width: '48px', 
             height: '48px', 
             borderRadius: '50%', 
-            background: '#E8F7F2', 
+            background: 'var(--sky-soft)', 
             color: 'var(--emerald)',
             display: 'flex',
             alignItems: 'center',
@@ -224,11 +226,11 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
           </div>
 
           <h3 style={{ fontSize: '18px', color: 'var(--navy)', marginBottom: '6px' }}>
-            Verify Ballot Participation Authenticity
+            Check your receipt
           </h3>
 
           <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: '1.5', marginBottom: '20px' }}>
-            Did you vote in this election? Enter your cryptographic receipt reference (e.g. EBX-7F92-4891) to independently confirm your ballot is counted in the official audit ledger.
+            Enter the code from your receipt to confirm your vote was counted.
           </p>
 
           <form onSubmit={handleVerifyReceipt} style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
@@ -245,17 +247,47 @@ export const PublicResultsView: React.FC<PublicResultsViewProps> = ({ state }) =
             </button>
           </form>
 
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', alignItems: 'center', marginTop: '4px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+            <span>Sample receipt code:</span>
+            <button 
+              type="button" 
+              className="btn btn-secondary btn-sm" 
+              style={{ padding: '2px 8px', fontSize: '11.5px', fontFamily: 'var(--font-mono)' }}
+              onClick={() => setSearchReceipt('EBX-7F92-4891')}
+            >
+              EBX-7F92-4891
+            </button>
+          </div>
+
           {verificationResult && (
             <div style={{ 
-              background: '#FFFFFF', 
-              padding: '14px 18px', 
+              background: verificationResult.found ? '#F0FDF4' : '#FEF2F2', 
+              padding: '16px 20px', 
               borderRadius: 'var(--radius-md)', 
-              border: '1px solid var(--border)',
-              fontSize: '13px',
-              color: 'var(--navy)',
-              lineHeight: '1.5'
+              border: `1px solid ${verificationResult.found ? '#86EFAC' : '#FECACA'}`,
+              textAlign: 'left',
+              display: 'flex',
+              gap: '12px',
+              alignItems: 'flex-start'
             }}>
-              {verificationResult}
+              {verificationResult.found ? (
+                <CheckCircle2 size={20} color="var(--emerald)" style={{ flexShrink: 0, marginTop: '2px' }} />
+              ) : (
+                <AlertCircle size={20} color="var(--danger)" style={{ flexShrink: 0, marginTop: '2px' }} />
+              )}
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '14px', color: verificationResult.found ? 'var(--navy)' : 'var(--danger)', marginBottom: '4px' }}>
+                  {verificationResult.found ? `Receipt ${verificationResult.reference} Verified` : 'Receipt Verification Failed'}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                  {verificationResult.message}
+                </div>
+                {verificationResult.timestamp && (
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                    Cast at {verificationResult.timestamp}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

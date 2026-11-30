@@ -12,6 +12,7 @@ import { UserRole } from './types/election';
 export function App() {
   const [state, setState] = useState<ElectusState>(electionStore.getState());
   const [currentView, setCurrentView] = useState<ActiveView>('public_web');
+  const [wizardLaunchToken, setWizardLaunchToken] = useState(0);
 
   useEffect(() => {
     const unsubscribe = electionStore.subscribe(() => {
@@ -24,6 +25,42 @@ export function App() {
 
   const handleRoleChange = (role: UserRole) => {
     electionStore.setRole(role);
+    if (role === 'voter') {
+      const liveElection = state.elections.find(e => e.status === 'live');
+      if (liveElection && activeElection.status !== 'live') {
+        electionStore.setActiveElection(liveElection.id);
+      }
+      setCurrentView('voter_portal');
+    } else if (role === 'auditor') {
+      setCurrentView('public_results');
+    } else if (role === 'returning_officer') {
+      setCurrentView('election_manager');
+    } else if (role === 'admin' || role === 'owner') {
+      setCurrentView('org_console');
+    } else if (role === 'support_agent') {
+      setCurrentView('election_manager');
+    }
+  };
+
+  const handleNavigate = (view: ActiveView) => {
+    setCurrentView(view);
+    if (view === 'voter_portal') {
+      electionStore.setRole('voter');
+      const liveElection = state.elections.find(e => e.status === 'live');
+      if (liveElection && activeElection.status !== 'live') {
+        electionStore.setActiveElection(liveElection.id);
+      }
+    } else if (view === 'public_results') {
+      electionStore.setRole('auditor');
+    } else if (view === 'org_console') {
+      if (state.currentRole === 'voter' || state.currentRole === 'auditor') {
+        electionStore.setRole('admin');
+      }
+    } else if (view === 'election_manager') {
+      if (state.currentRole === 'voter') {
+        electionStore.setRole('returning_officer');
+      }
+    }
   };
 
   const handleElectionChange = (electionId: string) => {
@@ -38,7 +75,9 @@ export function App() {
   };
 
   const handleStartElectionWizard = () => {
-    // Navigate to election manager wizard step 1
+    // Open the existing configuration wizard at step 1
+    electionStore.setRole('returning_officer');
+    setWizardLaunchToken(token => token + 1);
     setCurrentView('election_manager');
   };
 
@@ -47,7 +86,7 @@ export function App() {
       {/* Universal Header with Navigation & Role Switcher */}
       <Header 
         currentView={currentView}
-        onNavigate={setCurrentView}
+        onNavigate={handleNavigate}
         state={state}
         onRoleChange={handleRoleChange}
         onElectionChange={handleElectionChange}
@@ -59,9 +98,9 @@ export function App() {
         {currentView === 'public_web' && (
           <PublicWebsiteView 
             activeElection={activeElection}
-            onNavigateToConsole={() => setCurrentView('org_console')}
-            onNavigateToVote={() => setCurrentView('voter_portal')}
-            onNavigateToResults={() => setCurrentView('public_results')}
+            onNavigateToConsole={() => handleNavigate('org_console')}
+            onNavigateToVote={() => handleNavigate('voter_portal')}
+            onNavigateToResults={() => handleNavigate('public_results')}
             onStartElectionWizard={handleStartElectionWizard}
           />
         )}
@@ -88,9 +127,11 @@ export function App() {
 
         {currentView === 'election_manager' && (
           <ElectionManagerView 
+            key={wizardLaunchToken}
             state={state}
             onNavigateToVote={() => setCurrentView('voter_portal')}
             onNavigateToResults={() => setCurrentView('public_results')}
+            wizardLaunchToken={wizardLaunchToken}
           />
         )}
 

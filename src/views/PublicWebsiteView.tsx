@@ -1,23 +1,20 @@
 import React, { useState } from 'react';
-import { 
-  ShieldCheck, 
-  ArrowRight, 
-  Vote, 
-  Users, 
-  Lock, 
-  CheckCircle, 
-  CheckCircle2, 
-  ChevronRight, 
-  Calendar, 
-  Eye, 
-  FileCheck, 
-  HelpCircle,
+import {
+  ShieldCheck,
+  Vote,
+  Users,
+  Lock,
+  CheckCircle2,
+  ChevronDown,
+  Eye,
+  FileCheck,
   Building,
   GraduationCap,
   Briefcase,
-  Layers,
   Sparkles,
-  ExternalLink
+  BarChart3,
+  ArrowUpRight,
+  ArrowRight,
 } from 'lucide-react';
 import { Election } from '../types/election';
 import { BookDemoModal } from '../components/BookDemoModal';
@@ -42,267 +39,135 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const lifecycleStages = [
-    { title: '1. Plan', desc: 'Define electoral bylaws, positions, schedules, and eligibility requirements.' },
-    { title: '2. Register', desc: 'Import student or membership rosters via CSV with automated validation and duplicate checks.' },
-    { title: '3. Configure', desc: 'Vetting and approving candidates, manifestos, randomized ballot design, and auth methods.' },
-    { title: '4. Vote', desc: 'Secure mobile-first voting with OTP authentication, zero-knowledge ballot secrecy, and double-vote blocks.' },
-    { title: '5. Count', desc: 'Automated cryptographic tallying with zero manual ballot tampering access.' },
-    { title: '6. Publish', desc: 'Official Returning Officer scrutiny and certification before releasing results.' },
-    { title: '7. Audit', desc: 'Tamper-evident administrative audit logs and downloadable non-repudiation reports.' },
+    { title: '1. Plan', desc: 'Set the positions, dates, and who can vote.' },
+    { title: '2. Register', desc: 'Upload your voter list. We catch duplicates and mistakes for you.' },
+    { title: '3. Configure', desc: 'Add and approve candidates, then arrange the ballot.' },
+    { title: '4. Vote', desc: 'Voters cast a private ballot on any phone — once each.' },
+    { title: '5. Count', desc: 'Votes are counted automatically as they come in.' },
+    { title: '6. Publish', desc: 'The returning officer checks the count and releases results.' },
+    { title: '7. Audit', desc: 'See a clear record of every change, with a report to download.' },
   ];
 
   const faqs = [
     {
-      q: 'How does Electus protect ballot secrecy?',
-      a: 'The system enforces a strict architectural separation between Voter Identity ("Who is this voter?") and the Ballot Content ("What did they vote for?"). Once identity is verified and the ballot is sealed, the voter record is flagged as "voted" while the actual ballot choices are anonymized in a segregated vault with no foreign-key link to the voter identity.'
+      q: 'Is my vote private?',
+      a: 'Yes. Your ballot is separated from your identity as soon as you vote. No one — including administrators — can link a vote back to you.',
     },
     {
-      q: 'Can administrators edit or see how a specific person voted?',
-      a: 'No. By architectural design, there is no database schema or UI capability for any administrator, system operator, or support agent to view or alter an individual\'s cast ballot. The system guarantees that ballots cannot be tampered with.'
+      q: 'Can anyone change or see my vote?',
+      a: 'No. Once a ballot is cast it cannot be edited, and there is no way for staff to view an individual\'s choices.',
     },
     {
-      q: 'How are double votes prevented?',
-      a: 'Each eligible voter has an atomic participation state. Upon submitting a valid ballot, their status transitions permanently to "voted", a cryptographic receipt reference is generated for the voter, and any subsequent submission attempts are rejected immediately.'
+      q: 'Can someone vote twice?',
+      a: 'No. Each voter can submit one ballot. After that, further attempts are blocked automatically.',
     },
     {
-      q: 'Does it support low-bandwidth mobile devices?',
-      a: 'Yes. The voter portal is designed mobile-first with ultra-fast page weights, high-contrast accessible controls, and resilient session preservation in the event of brief network drops.'
+      q: 'Will it work on my phone?',
+      a: 'Yes. The voting page is built for phones, stays fast on weak connections, and picks up where you left off.',
     },
     {
-      q: 'Who can finalize and declare election results?',
-      a: 'Only authorized Returning Officers or Electoral Commissioners can execute the formal finalization workflow. After automated integrity checks pass, the Returning Officer signs off with a cryptographic SHA-256 seal before public release.'
-    }
+      q: 'Who declares the results?',
+      a: 'An authorized returning officer reviews the count and publishes the final results.',
+    },
   ];
+
+  const marqueeItems = [
+    'Quick setup', 'Easy voter import', 'Private ballots', 'Live turnout',
+    'Clear results', 'One tap to vote', 'Mobile friendly', 'Simple to share',
+  ];
+  const turnout = activeElection.totalEligibleVoters > 0
+    ? (activeElection.totalBallotsCast / activeElection.totalEligibleVoters) * 100
+    : 0;
 
   return (
     <div style={{ background: 'var(--bg-warm)' }}>
-      {/* Top Trust Notice Bar */}
-      <div style={{ background: 'var(--navy-dark)', color: '#94A3B8', padding: '8px 24px', fontSize: '12.5px', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        <span style={{ color: 'var(--emerald-bright)', fontWeight: 700, marginRight: '6px' }}>● ACTIVE PILOT</span>
-        Electoral Infrastructure deployed for Universities, Professional Bodies & Trade Unions across Ghana & West Africa.
-      </div>
+      {/* ── HERO ─────────────────────────────────────────────────────── */}
+      <section className="hero-section">
+        <div aria-hidden="true" className="dot-grid hero-dots" />
+        <div aria-hidden="true" className="orb orb-ice" style={{ top: '-260px', right: '-8%', width: 720, height: 720 }} />
+        <div aria-hidden="true" className="orb orb-flame" style={{ bottom: '-32%', left: '-12%', width: 560, height: 560, opacity: 0.6 }} />
+        <div aria-hidden="true" className="orb orb-royal" style={{ top: '38%', right: '18%', width: 420, height: 420 }} />
 
-      {/* HERO SECTION (PRD Section 8 & 86) */}
-      <section style={{ padding: '72px 0 60px 0', position: 'relative', overflow: 'hidden' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', maxWidth: '860px', margin: '0 auto 48px auto' }}>
-            <div style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '8px', 
-              background: '#E8F7F2', 
-              border: '1px solid var(--emerald-border)',
-              borderRadius: '999px',
-              padding: '6px 16px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              color: 'var(--emerald)',
-              marginBottom: '20px'
-            }}>
-              <ShieldCheck size={15} />
-              <span>Institutional Digital Election Infrastructure</span>
-            </div>
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <span className="pill reveal" style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>
+              <span className="pulse-dot" style={{ color: 'var(--flame)' }} />
+              Voting &amp; contest setup, simplified
+            </span>
 
-            <h1 style={{ 
-              fontSize: 'clamp(36px, 5.2vw, 58px)', 
-              fontWeight: 800, 
-              color: 'var(--navy)', 
-              letterSpacing: '-0.03em', 
-              lineHeight: 1.12,
-              marginBottom: '20px' 
-            }}>
-              Run elections people can trust.
+            <h1 className="hero-title reveal" style={{ '--reveal-delay': '80ms' } as React.CSSProperties}>
+              Run elections<br className="desktop-break" /> people can <span className="hero-marked">trust.</span>
+              <svg aria-hidden="true" viewBox="0 0 300 18" preserveAspectRatio="none" className="hero-underline"><path d="M3 12 C 70 3, 160 3, 297 9" fill="none" stroke="var(--flame)" strokeWidth="6" strokeLinecap="round" /></svg>
             </h1>
 
-            <p style={{ 
-              fontSize: '18px', 
-              color: 'var(--text-secondary)', 
-              lineHeight: 1.6, 
-              maxWidth: '680px', 
-              margin: '0 auto 32px auto' 
-            }}>
-              Manage voters, candidates, ballots, results, and auditable election reporting from one secure platform. Engineered for complete institutional integrity.
+            <p className="hero-lede reveal" style={{ '--reveal-delay': '160ms' } as React.CSSProperties}>
+              Cast a ballot in seconds or launch a full election in guided steps. <strong>Electus handles the voters, the ballot, and the certified results.</strong>
             </p>
 
-            {/* CTAs */}
-            <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button className="btn btn-primary btn-lg" onClick={onNavigateToVote}>
-                <Vote size={18} />
-                Experience Live Voting Portal
-              </button>
-              
-              <button className="btn btn-navy btn-lg" onClick={onNavigateToConsole}>
-                <Layers size={18} />
-                Open Organization Console
+            <div className="hero-actions reveal" style={{ '--reveal-delay': '240ms' } as React.CSSProperties}>
+              <button className="hero-action-card" onClick={onNavigateToVote}>
+                <span className="hero-action-icon"><Vote size={22} /></span>
+                <span className="hero-action-body">
+                  <strong>Cast a vote</strong>
+                  <span>Verify with your ID and OTP — or try a live ballot instantly.</span>
+                </span>
+                <ArrowRight size={18} className="hero-action-arrow" />
               </button>
 
-              <button className="btn btn-secondary btn-lg" onClick={() => setIsDemoModalOpen(true)}>
-                Book a Demo
+              <button className="hero-action-card hero-action-card--flame" onClick={onStartElectionWizard}>
+                <span className="hero-action-icon"><Sparkles size={22} /></span>
+                <span className="hero-action-body">
+                  <strong>Create a contest</strong>
+                  <span>Set up your election in 9 guided steps, from voters to results.</span>
+                </span>
+                <ArrowRight size={18} className="hero-action-arrow" />
               </button>
             </div>
+
+            <div className="hero-secondary reveal" style={{ '--reveal-delay': '300ms' } as React.CSSProperties}>
+              <button className="text-link" onClick={onNavigateToResults}>View public results <ArrowUpRight size={14} /></button>
+            </div>
+
+            <ol className="hero-steps reveal" style={{ '--reveal-delay': '360ms' } as React.CSSProperties}>
+              <li><span>01</span><strong>Set up your contest</strong><em>Positions, candidates &amp; ballot</em></li>
+              <li><span>02</span><strong>Invite your voters</strong><em>Import your register &amp; share</em></li>
+              <li><span>03</span><strong>Results published</strong><em>Certified &amp; audit-ready</em></li>
+            </ol>
           </div>
 
-          {/* SOPHISTICATED PRODUCT UI HERO MOCKUP (PRD Section 8: Not stock photos, use actual UI) */}
-          <div style={{ 
-            background: 'var(--navy)', 
-            borderRadius: 'var(--radius-xl)', 
-            border: '1px solid rgba(255, 255, 255, 0.12)', 
-            boxShadow: '0 25px 50px -12px rgba(11, 18, 32, 0.35)', 
-            overflow: 'hidden',
-            maxWidth: '1100px',
-            margin: '0 auto'
-          }}>
-            {/* Window Top Bar */}
-            <div style={{ 
-              background: 'rgba(255,255,255,0.05)', 
-              padding: '14px 20px', 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center',
-              borderBottom: '1px solid rgba(255,255,255,0.08)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#EF4444' }} />
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#F59E0B' }} />
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10B981' }} />
+          {/* Live product UI — not stock imagery */}
+          <div className="hero-visual reveal" style={{ '--reveal-delay': '200ms' } as React.CSSProperties}>
+            <svg aria-hidden="true" viewBox="0 0 200 200" className="hero-spin hero-polygon"><polygon points="100,4 183,52 183,148 100,196 17,148 17,52" fill="none" stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 5" /></svg>
+            <div className="hero-console card-dark">
+              <div className="console-bar">
+                <div className="console-url">
+                  <span className="window-dots"><i /><i /><i /></span>
+                  <span>electus.internal/console/elections/{activeElection.code}</span>
                 </div>
-                <span style={{ color: '#94A3B8', fontSize: '12px', fontFamily: 'var(--font-mono)' }}>
-                  electus.internal/console/elections/EL-2026-00482
+                <span className="pill pill-flame" style={{ fontSize: 9, padding: '5px 9px' }}>
+                  <span className="status-dot" style={{ background: '#fff' }} /> LIVE
                 </span>
               </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div className="status-badge status-live" style={{ padding: '3px 8px', fontSize: '11px' }}>
-                  <span className="status-dot" /> LIVE ELECTION
-                </div>
-                <span style={{ color: '#94A3B8', fontSize: '12px' }}>
-                  University of Ghana SRC
-                </span>
-              </div>
-            </div>
-
-            {/* Mockup Dashboard Content */}
-            <div style={{ padding: '32px', color: '#FFFFFF' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '24px', marginBottom: '24px' }}>
-                {/* Live Stats Card */}
-                <div style={{ 
-                  background: 'rgba(255,255,255,0.03)', 
-                  border: '1px solid rgba(255,255,255,0.08)', 
-                  borderRadius: 'var(--radius-lg)', 
-                  padding: '24px' 
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
-                    <div>
-                      <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--emerald-bright)', fontWeight: 700 }}>
-                        REAL-TIME PARTICIPATION MONITOR
-                      </div>
-                      <h3 style={{ fontSize: '18px', color: '#FFFFFF', marginTop: '4px' }}>
-                        {activeElection.title}
-                      </h3>
-                    </div>
-                    <div className="crypto-badge" style={{ background: 'rgba(255,255,255,0.08)', color: '#CBD5E1', border: 'none' }}>
-                      CODE: {activeElection.code}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>
-                    <div style={{ background: 'rgba(255,255,255,0.04)', padding: '14px', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: '11px', color: '#94A3B8' }}>ELIGIBLE VOTERS</div>
-                      <div style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-                        {activeElection.totalEligibleVoters.toLocaleString()}
-                      </div>
-                    </div>
-
-                    <div style={{ background: 'rgba(255,255,255,0.04)', padding: '14px', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: '11px', color: '#94A3B8' }}>BALLOTS RECORDED</div>
-                      <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--emerald-bright)' }} className="num-tabular">
-                        {activeElection.totalBallotsCast.toLocaleString()}
-                      </div>
-                    </div>
-
-                    <div style={{ background: 'rgba(255,255,255,0.04)', padding: '14px', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: '11px', color: '#94A3B8' }}>TURNOUT RATE</div>
-                      <div style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }} className="num-tabular">
-                        {((activeElection.totalBallotsCast / activeElection.totalEligibleVoters) * 100).toFixed(1)}%
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Progress bar */}
+              <div className="console-body">
+                <div className="console-heading">
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8', marginBottom: '6px' }}>
-                      <span>Electoral Quorum Progress</span>
-                      <span className="num-tabular" style={{ color: 'var(--emerald-bright)', fontWeight: 600 }}>
-                        {activeElection.totalBallotsCast.toLocaleString()} of {activeElection.totalEligibleVoters.toLocaleString()} cast
-                      </span>
-                    </div>
-                    <div style={{ height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div 
-                        style={{ 
-                          width: `${(activeElection.totalBallotsCast / activeElection.totalEligibleVoters) * 100}%`, 
-                          height: '100%', 
-                          background: 'linear-gradient(90deg, var(--emerald), var(--emerald-bright))' 
-                        }} 
-                      />
-                    </div>
+                    <div className="eyebrow-light" style={{ fontSize: 9.5 }}>Live turnout</div>
+                    <h3 style={{ fontSize: 17, marginTop: 5 }}>{activeElection.title}</h3>
                   </div>
+                  <span className="crypto-badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--ice)', border: 'none' }}>{activeElection.code}</span>
                 </div>
-
-                {/* Health & Verification Card */}
-                <div style={{ 
-                  background: 'rgba(255,255,255,0.03)', 
-                  border: '1px solid rgba(255,255,255,0.08)', 
-                  borderRadius: 'var(--radius-lg)', 
-                  padding: '24px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}>
-                  <div>
-                    <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94A3B8', fontWeight: 700, marginBottom: '14px' }}>
-                      INTEGRITY GUARDS & HEALTH
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-                        <span style={{ color: '#CBD5E1' }}>Ballot Vault Secrecy</span>
-                        <span style={{ color: 'var(--emerald-bright)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle size={13} /> Enforced
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-                        <span style={{ color: '#CBD5E1' }}>Double-Vote Interceptor</span>
-                        <span style={{ color: 'var(--emerald-bright)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle size={13} /> Active
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-                        <span style={{ color: '#CBD5E1' }}>Audit Event Ledger</span>
-                        <span style={{ color: 'var(--emerald-bright)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle size={13} /> Immutable
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-                        <span style={{ color: '#CBD5E1' }}>Cryptographic Hash</span>
-                        <span style={{ color: '#94A3B8', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                          SHA-256:7f89d3a...
-                        </span>
-                      </div>
-                    </div>
+                <div className="console-stats">
+                  <div><span>Eligible voters</span><strong className="num-tabular">{activeElection.totalEligibleVoters.toLocaleString()}</strong></div>
+                  <div><span>Ballots recorded</span><strong className="num-tabular" style={{ color: '#6ee7b7' }}>{activeElection.totalBallotsCast.toLocaleString()}</strong></div>
+                  <div><span>Turnout</span><strong className="num-tabular">{turnout.toFixed(1)}%</strong></div>
+                </div>
+                <div className="console-progress">
+                  <div className="console-progress-label">
+                    <span>Turnout progress</span>
+                    <span style={{ color: '#6ee7b7' }}>{activeElection.totalBallotsCast.toLocaleString()} / {activeElection.totalEligibleVoters.toLocaleString()} cast</span>
                   </div>
-
-                  <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                    <button 
-                      className="btn btn-outline-emerald btn-sm" 
-                      onClick={onNavigateToConsole}
-                      style={{ width: '100%', color: '#FFFFFF', borderColor: 'var(--emerald)' }}
-                    >
-                      <Eye size={14} /> Inspect Live Administrative Telemetry
-                    </button>
+                  <div className="progress-bar-bg" style={{ background: 'rgba(255,255,255,0.12)' }}>
+                    <div className="progress-bar-fill bright" style={{ width: `${turnout}%`, background: 'linear-gradient(90deg, #10b981, #6ee7b7)' }} />
                   </div>
                 </div>
               </div>
@@ -311,371 +176,220 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         </div>
       </section>
 
-      {/* SECTION 2: TRUST STATEMENT (PRD Section 14) */}
-      <section style={{ padding: '36px 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', background: '#FFFFFF' }}>
+      {/* ── Marquee ──────────────────────────────────────────────────── */}
+      <div className="marquee-bar" aria-hidden="true">
+        <div className="hero-marquee">
+          {[0, 1].map(copy => (
+            <ul className="marquee-track" key={copy}>
+              {marqueeItems.map(item => (
+                <li key={`${copy}-${item}`}>{item}<span className="marquee-star">✦</span></li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Institution strip ────────────────────────────────────────── */}
+      <section className="institution-strip">
         <div className="container" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: '20px' }}>
-            ENGINEERED TO CONDUCT ELECTIONS FOR LEADING AFRICAN INSTITUTIONS
+          <div className="eyebrow" style={{ marginBottom: 20 }}>Engineered to conduct elections for leading African institutions</div>
+          <div className="bento-box bento-box--quad bento-box--light">
+            <div className="bento-tile bento-tile--inline"><span className="card-icon"><GraduationCap size={20} /></span><strong>Universities &amp; SRCs</strong></div>
+            <div className="bento-tile bento-tile--inline"><span className="card-icon"><Building size={20} /></span><strong>Professional Councils</strong></div>
+            <div className="bento-tile bento-tile--inline"><span className="card-icon"><Briefcase size={20} /></span><strong>Corporate AGMs</strong></div>
+            <div className="bento-tile bento-tile--inline"><span className="card-icon"><Users size={20} /></span><strong>Trade Unions</strong></div>
           </div>
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            gap: '40px', 
-            alignItems: 'center', 
-            flexWrap: 'wrap',
-            color: 'var(--navy)',
-            fontWeight: 700,
-            fontSize: '15px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <GraduationCap size={20} color="var(--emerald)" /> Public & Private Universities
+        </div>
+      </section>
+
+      {/* ── Bento services ───────────────────────────────────────────── */}
+      <section className="section-pad" style={{ background: '#fff' }}>
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <span className="pill pill-flame">What we secure</span>
+              <h2 style={{ fontSize: 'clamp(30px, 4.2vw, 52px)', marginTop: 18, maxWidth: 760 }}>
+                Everything your election <span className="marker">needs.</span>
+              </h2>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Building size={20} color="var(--emerald)" /> Professional Councils & Bar Associations
+            <button className="btn btn-ghost" onClick={onNavigateToConsole}>Explore the console <ArrowUpRight size={15} color="var(--flame)" /></button>
+          </div>
+
+          <div className="bento-grid">
+            <div className="bento-card bento-card--wide card card-dark service-card">
+              <div className="service-top">
+                <span className="card-icon card-icon-flame"><Users size={22} /></span>
+                <ArrowUpRight size={20} color="rgba(255,255,255,0.4)" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 28 }}>Add your voters</h3>
+                <p style={{ marginTop: 10, maxWidth: 540 }}>Upload your list in a spreadsheet. We catch duplicates and mistakes before anyone votes.</p>
+                <div className="service-tags">
+                  <span>Simple import</span><span>Duplicates caught</span><span>Eligibility rules</span>
+                </div>
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Briefcase size={20} color="var(--emerald)" /> Corporate AGMs & Shareholder Boards
+
+            <div className="bento-card bento-card--third card service-card">
+              <span className="card-icon"><FileCheck size={21} /></span>
+              <h3 style={{ fontSize: 19, marginTop: 18 }}>Add candidates</h3>
+              <p>Put each candidate on the ballot with a photo and a short manifesto.</p>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Users size={20} color="var(--emerald)" /> Trade Unions & Worker Federations
+            <div className="bento-card bento-card--third card service-card">
+              <span className="card-icon"><Vote size={21} /></span>
+              <h3 style={{ fontSize: 19, marginTop: 18 }}>Flexible ballots</h3>
+              <p>Set up one or several positions and arrange candidates your way.</p>
+            </div>
+            <div className="bento-card bento-card--third card service-card">
+              <span className="card-icon"><Lock size={21} /></span>
+              <h3 style={{ fontSize: 19, marginTop: 18 }}>Private voting</h3>
+              <p>Your choices stay separate from your identity. No one can link them.</p>
+            </div>
+
+            <div className="bento-card bento-card--half card service-card">
+              <span className="card-icon" style={{ background: 'var(--flame-soft)', color: 'var(--flame-deep)', borderColor: 'rgba(255,102,0,0.18)' }}><CheckCircle2 size={21} /></span>
+              <h3 style={{ fontSize: 22, marginTop: 18 }}>Clear results</h3>
+              <p>When voting ends, the officer reviews the count and publishes the final results.</p>
+            </div>
+            <div className="bento-card bento-card--half card service-card">
+              <span className="card-icon" style={{ background: 'rgba(0,0,153,0.07)' }}><BarChart3 size={21} /></span>
+              <h3 style={{ fontSize: 22, marginTop: 18 }}>Full history</h3>
+              <p>See a clear record of every change, approval, and result.</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: EVERYTHING YOUR ELECTION NEEDS (PRD Section 14) */}
-      <section style={{ padding: '80px 0' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 52px auto' }}>
-            <span style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--emerald)', fontWeight: 800 }}>
-              FULL-CYCLE INFRASTRUCTURE
-            </span>
-            <h2 style={{ fontSize: '32px', color: 'var(--navy)', marginTop: '6px', marginBottom: '12px' }}>
-              Everything your election needs.
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
-              Not a superficial survey tool. Electus provides institutional-grade controls from roster ingestion to certified publication.
-            </p>
+      {/* ── Lifecycle (dark) ─────────────────────────────────────────── */}
+      <section className="section-dark section-pad">
+        <div aria-hidden="true" className="dot-grid-dark" style={{ position: 'absolute', inset: 0, opacity: 0.45, pointerEvents: 'none' }} />
+        <div aria-hidden="true" className="orb orb-royal" style={{ top: -180, right: -120, width: 600, height: 600 }} />
+        <div aria-hidden="true" className="orb orb-flame" style={{ bottom: -200, left: -120, width: 520, height: 520, opacity: 0.5 }} />
+        <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+          <div className="section-head section-head--light">
+            <div>
+              <span className="eyebrow-light">The complete lifecycle</span>
+              <h2 style={{ fontSize: 'clamp(30px, 4.2vw, 52px)', color: '#fff', marginTop: 14, maxWidth: 720 }}>
+                Elections are an <span className="marker">end-to-end</span> journey.
+              </h2>
+            </div>
+            <p style={{ color: 'rgba(210,222,245,0.72)', maxWidth: 420 }}>From the first setup step to the final result, everything happens in one place.</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px' }}>
-            {/* Voters */}
-            <div className="card">
-              <div style={{ background: '#E8F7F2', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--emerald)', marginBottom: '16px' }}>
-                <Users size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Voter Ingestion & Roster Validation</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Upload CSV rolls with automated duplicate detection, column mapping, and field validation. Never silently accept corrupted voter records.
-              </p>
-            </div>
-
-            {/* Candidates */}
-            <div className="card">
-              <div style={{ background: '#EFF6FF', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--info)', marginBottom: '16px' }}>
-                <FileCheck size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Candidate Profiles & Vetting</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Full candidate profiles with photograph, verified manifesto, policy priorities, and Returning Officer approval workflows.
-              </p>
-            </div>
-
-            {/* Ballots */}
-            <div className="card">
-              <div style={{ background: '#FEF3C7', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#B45309', marginBottom: '16px' }}>
-                <Vote size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Flexible Ballot Architecture</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Configure single-choice executive offices, multi-member committee voting, and deterministic candidate randomization.
-              </p>
-            </div>
-
-            {/* Results */}
-            <div className="card">
-              <div style={{ background: '#F1F5F9', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--navy)', marginBottom: '16px' }}>
-                <CheckCircle2 size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Certified Finalization Workflow</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Closing voting does not blindly publish data. Returning Officers review automated integrity tallies and certify results with digital signatures.
-              </p>
-            </div>
-
-            {/* Security */}
-            <div className="card">
-              <div style={{ background: '#E8F7F2', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--emerald)', marginBottom: '16px' }}>
-                <Lock size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Cryptographic Ballot Secrecy</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Architectural separation of identity and vote selection. Even system administrators cannot match a voter name to their candidate choice.
-              </p>
-            </div>
-
-            {/* Analytics */}
-            <div className="card">
-              <div style={{ background: '#F8FAFC', width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--navy)', marginBottom: '16px' }}>
-                <ShieldCheck size={22} />
-              </div>
-              <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Non-Repudiation Audit Logs</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                Immutable recording of all sensitive actions: election configuration, candidate approvals, voting extensions, and certification records.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 4: ELECTION LIFECYCLE (PRD Section 14 & 87) */}
-      <section style={{ padding: '80px 0', background: 'var(--navy)', color: '#FFFFFF' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 48px auto' }}>
-            <span style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--emerald-bright)', fontWeight: 800 }}>
-              THE COMPLETE LIFECYCLE
-            </span>
-            <h2 style={{ fontSize: '32px', color: '#FFFFFF', marginTop: '6px', marginBottom: '12px' }}>
-              Elections are an end-to-end journey.
-            </h2>
-            <p style={{ color: '#94A3B8', fontSize: '16px' }}>
-              Unlike superficial survey tools that only cover the casting moment, Electus owns the full institutional lifecycle from pre-election setup through certified audit.
-            </p>
-          </div>
-
-          {/* Interactive Lifecycle Stages */}
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(7, 1fr)', 
-            gap: '8px', 
-            background: 'rgba(255,255,255,0.04)', 
-            padding: '12px', 
-            borderRadius: 'var(--radius-lg)', 
-            border: '1px solid rgba(255,255,255,0.08)',
-            marginBottom: '32px'
-          }}>
+          <div className="stage-tabs" role="tablist" aria-label="Election lifecycle stages">
             {lifecycleStages.map((stage, idx) => (
               <button
                 key={idx}
+                role="tab"
+                aria-selected={activeLifecycleStage === idx}
+                className={`stage-tab ${activeLifecycleStage === idx ? 'active' : ''}`}
                 onClick={() => setActiveLifecycleStage(idx)}
-                style={{
-                  background: activeLifecycleStage === idx ? 'var(--emerald)' : 'transparent',
-                  color: activeLifecycleStage === idx ? '#FFFFFF' : '#94A3B8',
-                  border: 'none',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '12px 6px',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  textAlign: 'center'
-                }}
               >
                 {stage.title}
               </button>
             ))}
           </div>
 
-          {/* Detailed Stage Highlight */}
-          <div style={{ 
-            background: 'rgba(255,255,255,0.05)', 
-            borderRadius: 'var(--radius-xl)', 
-            border: '1px solid rgba(255,255,255,0.1)', 
-            padding: '36px', 
-            display: 'grid', 
-            gridTemplateColumns: '1.2fr 1fr', 
-            gap: '32px',
-            alignItems: 'center'
-          }}>
+          <div className="stage-panel">
             <div>
-              <div style={{ fontSize: '12px', color: 'var(--emerald-bright)', textTransform: 'uppercase', fontWeight: 800, marginBottom: '8px' }}>
-                STAGE HIGHLIGHT
-              </div>
-              <h3 style={{ fontSize: '24px', color: '#FFFFFF', marginBottom: '14px' }}>
-                {lifecycleStages[activeLifecycleStage].title}
-              </h3>
-              <p style={{ color: '#CBD5E1', fontSize: '15px', lineHeight: '1.7', marginBottom: '24px' }}>
-                {lifecycleStages[activeLifecycleStage].desc}
-              </p>
-
-              <button className="btn btn-primary" onClick={onNavigateToConsole}>
-                Explore in Administrative Console <ChevronRight size={16} />
+              <span className="eyebrow-flame" style={{ fontSize: 11 }}>Stage highlight · 0{activeLifecycleStage + 1}</span>
+              <h3 style={{ fontSize: 'clamp(24px, 3vw, 36px)', color: '#fff', marginTop: 10 }}>{lifecycleStages[activeLifecycleStage].title}</h3>
+              <p style={{ color: 'rgba(210,222,245,0.78)', marginTop: 14, maxWidth: 560, fontSize: 16, lineHeight: 1.7 }}>{lifecycleStages[activeLifecycleStage].desc}</p>
+              <button className="btn btn-primary" style={{ marginTop: 24 }} onClick={onNavigateToConsole}>
+                Explore in the console <ArrowRight size={16} />
               </button>
             </div>
-
-            <div style={{ 
-              background: 'rgba(0,0,0,0.25)', 
-              borderRadius: 'var(--radius-lg)', 
-              padding: '24px', 
-              border: '1px solid rgba(255,255,255,0.08)' 
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--emerald-bright)', fontWeight: 700, fontSize: '13px', marginBottom: '12px' }}>
-                <CheckCircle size={16} /> Architectural Guarantee
+            <div className="stage-guarantee">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#ffb27a', fontWeight: 800, fontFamily: 'var(--font-display)', fontSize: 14, marginBottom: 16 }}>
+                <ShieldCheck size={17} /> Built to be trustworthy
               </div>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#94A3B8' }}>
-                <li>✓ Server-side validation on every transition</li>
-                <li>✓ Multi-role authorization checks</li>
-                <li>✓ Immutable cryptographic audit events logged</li>
-                <li>✓ State transitions enforce strict state-machine rules</li>
+              <ul>
+                <li><CheckCircle2 size={14} color="#6ee7b7" /> Every change is checked</li>
+                <li><CheckCircle2 size={14} color="#6ee7b7" /> Only the right people can act</li>
+                <li><CheckCircle2 size={14} color="#6ee7b7" /> A clear record is kept</li>
+                <li><CheckCircle2 size={14} color="#6ee7b7" /> Each step follows a set order</li>
               </ul>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 7: SECURITY ARCHITECTURE (PRD Section 5 & 60) */}
-      <section style={{ padding: '80px 0', background: '#FFFFFF' }}>
+      {/* ── Privacy, simply explained ────────────────────────────────── */}
+      <section className="section-pad" style={{ background: 'var(--sky-soft)' }}>
         <div className="container">
-          <div style={{ textAlign: 'center', maxWidth: '700px', margin: '0 auto 48px auto' }}>
-            <span style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--emerald)', fontWeight: 800 }}>
-              CRYPTOGRAPHIC ARCHITECTURE
-            </span>
-            <h2 style={{ fontSize: '32px', color: 'var(--navy)', marginTop: '6px', marginBottom: '12px' }}>
-              Hard Separation: Identity vs. Ballot
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '16px', lineHeight: '1.6' }}>
-              Our design enforces voter privacy through architectural decoupling. 
-              The system prevents ordinary administrators, engineers, or support agents from querying who voted for which candidate.
-            </p>
+          <div className="section-head section-head--center">
+            <div>
+              <span className="pill">Your privacy</span>
+              <h2 style={{ fontSize: 'clamp(28px, 4vw, 46px)', marginTop: 18 }}>Your vote is <span className="marker">yours alone.</span></h2>
+              <p style={{ color: 'var(--text-secondary)', maxWidth: 720, margin: '14px auto 0' }}>We keep who you are separate from what you chose. Even people running the election cannot connect the two.</p>
+            </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
-            {/* Identity Layer */}
-            <div style={{ 
-              border: '1px solid var(--border)', 
-              borderRadius: 'var(--radius-xl)', 
-              padding: '32px', 
-              background: 'var(--bg-warm)' 
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                <div style={{ background: '#E2E8F0', padding: '8px', borderRadius: '8px', color: 'var(--navy)' }}>
-                  <Users size={20} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '18px', color: 'var(--navy)' }}>Layer 1: Voter Identity Registry</h3>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>&quot;Who is this voter?&quot;</span>
-                </div>
+          <div className="security-grid">
+            <div className="card security-card">
+              <div className="security-card-head">
+                <span className="card-icon" style={{ background: '#e8eefb' }}><Users size={21} /></span>
+                <div><h3 style={{ fontSize: 20 }}>Who you are</h3><span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Your details, kept privately</span></div>
               </div>
-
-              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '18px' }}>
-                Stores student ID, membership numbers, department eligibility, and participation status.
-                Once a voter submits their ballot, their status transitions to <strong style={{ color: 'var(--navy)' }}>voted</strong> to prevent double casting.
-              </p>
-
-              <div style={{ background: '#FFFFFF', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', fontFamily: 'var(--font-mono)', fontSize: '12px', color: '#475569' }}>
-                Voter Record: ID #10928374<br />
-                Status: VOTED (Participation Confirmed)<br />
-                Receipt: EBX-7F92-4891<br />
-                Selection Reference: [CRYPTOGRAPHICALLY SEVERED]
-              </div>
+              <p style={{ color: 'var(--text-secondary)', margin: '16px 0', lineHeight: 1.7 }}>We confirm you are eligible to vote, then mark you as having voted. Your choices are never stored here.</p>
             </div>
 
-            {/* Ballot Layer */}
-            <div style={{ 
-              border: '2px solid var(--emerald-border)', 
-              borderRadius: 'var(--radius-xl)', 
-              padding: '32px', 
-              background: '#FFFFFF' 
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                <div style={{ background: 'var(--emerald)', padding: '8px', borderRadius: '8px', color: '#FFFFFF' }}>
-                  <Lock size={20} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '18px', color: 'var(--navy)' }}>Layer 2: Anonymous Ballot Vault</h3>
-                  <span style={{ fontSize: '12px', color: 'var(--emerald)', fontWeight: 600 }}>&quot;What was voted for?&quot;</span>
-                </div>
+            <div className="card security-card" style={{ border: '2px solid rgba(0,0,153,0.22)' }}>
+              <div className="security-card-head">
+                <span className="card-icon card-icon-flame"><Lock size={21} /></span>
+                <div><h3 style={{ fontSize: 20 }}>What you chose</h3><span style={{ color: 'var(--royal)', fontWeight: 700, fontSize: 13 }}>Counted, but never linked back to you</span></div>
               </div>
-
-              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '18px' }}>
-                Candidate selections are sealed in an isolated vault with zero foreign keys to the voter registry. 
-                Tallies are calculated over anonymous votes, making retrospective surveillance mathematically impossible.
-              </p>
-
-              <div style={{ background: '#F8FAFC', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--emerald)' }}>
-                Ballot Record #vrec-91827<br />
-                Position: President &amp; Vice President<br />
-                Selection: Ama Mensah &amp; Kofi Osei<br />
-                Linked Voter: NULL (Anonymously Tallied)
-              </div>
+              <p style={{ color: 'var(--text-secondary)', margin: '16px 0', lineHeight: 1.7 }}>Your ballot goes into the count on its own. There is no record connecting it to your name or ID.</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 10: FAQ (PRD Section 14) */}
-      <section style={{ padding: '80px 0' }}>
-        <div className="container-narrow">
-          <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-            <span style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--emerald)', fontWeight: 800 }}>
-              TRANSPARENCY & ASSURANCE
-            </span>
-            <h2 style={{ fontSize: '30px', color: 'var(--navy)', marginTop: '4px' }}>
-              Frequently Asked Questions
-            </h2>
+      {/* ── FAQ ──────────────────────────────────────────────────────── */}
+      <section className="section-pad" style={{ background: '#fff' }}>
+        <div className="container" style={{ maxWidth: 960 }}>
+          <div className="section-head section-head--center">
+            <div>
+              <span className="pill pill-flame">Good to know</span>
+              <h2 style={{ fontSize: 'clamp(28px, 4vw, 44px)', marginTop: 18 }}>Frequently asked questions</h2>
+            </div>
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="faq-list">
             {faqs.map((faq, index) => (
-              <div 
-                key={index}
-                style={{ 
-                  background: '#FFFFFF', 
-                  border: '1px solid var(--border)', 
-                  borderRadius: 'var(--radius-md)',
-                  overflow: 'hidden'
-                }}
-              >
-                <div 
-                  onClick={() => setActiveFaq(activeFaq === index ? null : index)}
-                  style={{ 
-                    padding: '18px 20px', 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '15px',
-                    color: 'var(--navy)'
-                  }}
-                >
+              <div key={index} className={`faq-item ${activeFaq === index ? 'open' : ''}`}>
+                <button className="faq-q" onClick={() => setActiveFaq(activeFaq === index ? null : index)} aria-expanded={activeFaq === index}>
                   <span>{faq.q}</span>
-                  <HelpCircle size={18} color={activeFaq === index ? 'var(--emerald)' : 'var(--text-secondary)'} />
-                </div>
-                {activeFaq === index && (
-                  <div style={{ padding: '0 20px 20px 20px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.65' }}>
-                    {faq.a}
-                  </div>
-                )}
+                  <span className="faq-icon"><ChevronDown size={18} /></span>
+                </button>
+                {activeFaq === index && <div className="faq-a">{faq.a}</div>}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* SECTION 11: FINAL CALL TO ACTION (PRD Section 14 & 80) */}
-      <section style={{ padding: '80px 0', background: 'var(--navy)', color: '#FFFFFF', textAlign: 'center' }}>
-        <div className="container-narrow">
-          <h2 style={{ fontSize: '36px', fontWeight: 800, color: '#FFFFFF', marginBottom: '16px', letterSpacing: '-0.02em' }}>
-            Ready to upgrade your institution&apos;s elections?
+      {/* ── Final CTA ────────────────────────────────────────────────── */}
+      <section className="section-dark final-cta">
+        <div aria-hidden="true" className="dot-grid-dark" style={{ position: 'absolute', inset: 0, opacity: 0.4, pointerEvents: 'none' }} />
+        <div aria-hidden="true" className="orb orb-flame" style={{ top: -160, left: '30%', width: 560, height: 560, opacity: 0.45 }} />
+        <div className="container" style={{ position: 'relative', zIndex: 1, textAlign: 'center' }}>
+          <span className="pill pill-ghost">Start something real</span>
+          <h2 style={{ fontSize: 'clamp(32px, 5.5vw, 68px)', color: '#fff', marginTop: 22, letterSpacing: '-0.05em' }}>
+            Got an election worth <span className="marker">trusting?</span>
           </h2>
-          <p style={{ color: '#94A3B8', fontSize: '17px', lineHeight: '1.6', marginBottom: '32px' }}>
-            Whether you represent a university union of 35,000 students or a professional council of 2,000 members, Electus delivers elections people can trust.
+          <p style={{ color: 'rgba(210,222,245,0.75)', fontSize: 17, maxWidth: 680, margin: '18px auto 30px' }}>
+            Whether you represent a union of 35,000 students or a professional council of 2,000 members, Electus delivers elections people can trust.
           </p>
-
-          <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button className="btn btn-primary btn-lg" onClick={onStartElectionWizard}>
-              <Sparkles size={18} />
-              Create an Election Now
-            </button>
-            <button className="btn btn-secondary btn-lg" onClick={() => setIsDemoModalOpen(true)}>
-              Schedule an Institutional Demo
-            </button>
+          <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button className="btn btn-primary btn-lg" onClick={onStartElectionWizard}><Sparkles size={18} /> Create a contest</button>
+            <button className="btn btn-ghost btn-lg" onClick={() => setIsDemoModalOpen(true)}><Eye size={18} /> Schedule an institutional demo <ArrowUpRight size={16} color="var(--flame)" /></button>
+          </div>
+          <div style={{ marginTop: 26, display: 'flex', gap: 22, justifyContent: 'center', flexWrap: 'wrap', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'rgba(183,219,255,0.55)', letterSpacing: '0.05em' }}>
+            <span>✓ Reply within 24h</span><span>✓ Private by design</span><span>✓ Works on any phone</span>
           </div>
         </div>
       </section>
 
-      {/* Demo Modal */}
       <BookDemoModal isOpen={isDemoModalOpen} onClose={() => setIsDemoModalOpen(false)} />
     </div>
   );

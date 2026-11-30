@@ -67,7 +67,7 @@ export const OrganizationOnboardingModal: React.FC<OrganizationOnboardingModalPr
           <button 
             onClick={onClose}
             style={{ 
-              background: '#F1F5F9', 
+              background: 'var(--surface-alt)', 
               border: 'none', 
               width: '32px', 
               height: '32px', 
@@ -116,10 +116,10 @@ export const OrganizationOnboardingModal: React.FC<OrganizationOnboardingModalPr
               </div>
             </div>
 
-            <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', display: 'flex', gap: '12px' }}>
+            <div style={{ background: 'var(--surface-alt)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', display: 'flex', gap: '12px' }}>
               <Building2 size={24} color="var(--emerald)" style={{ flexShrink: 0 }} />
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                Each organization gets an isolated, tamper-evident election vault, customizable voter verification gates, and auditable returning officer workflows.
+                Each organization gets its own secure space, sign-in rules, and approval steps.
               </div>
             </div>
           </div>
@@ -139,7 +139,7 @@ export const OrganizationOnboardingModal: React.FC<OrganizationOnboardingModalPr
                       padding: '12px 14px',
                       borderRadius: 'var(--radius-md)',
                       border: orgType === t ? '2px solid var(--emerald)' : '1px solid var(--border)',
-                      background: orgType === t ? '#E8F7F2' : '#FFFFFF',
+                      background: orgType === t ? 'var(--sky-soft)' : '#FFFFFF',
                       cursor: 'pointer',
                       fontWeight: orgType === t ? 700 : 500,
                       color: orgType === t ? 'var(--navy)' : 'var(--text-primary)',
@@ -234,10 +234,10 @@ export const OrganizationOnboardingModal: React.FC<OrganizationOnboardingModalPr
               />
             </div>
 
-            <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '14px', borderRadius: 'var(--radius-md)', display: 'flex', gap: '10px' }}>
+            <div style={{ background: 'var(--sky-soft)', border: '1px solid #BFDBFE', padding: '14px', borderRadius: 'var(--radius-md)', display: 'flex', gap: '10px' }}>
               <Shield size={20} color="var(--info)" style={{ flexShrink: 0 }} />
               <div style={{ fontSize: '12.5px', color: '#1E3A8A' }}>
-                All administrative operations are permanently logged to the immutable audit trail.
+                Every change is recorded.
                 Returning officers will be required to certify final results prior to public disclosure.
               </div>
             </div>

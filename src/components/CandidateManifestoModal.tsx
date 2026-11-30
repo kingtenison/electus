@@ -64,7 +64,7 @@ export const CandidateManifestoModal: React.FC<CandidateManifestoModalProps> = (
               <h2 style={{ fontSize: '20px', color: '#FFFFFF', marginBottom: '2px' }}>
                 {candidate.fullName}
               </h2>
-              <div style={{ color: '#94A3B8', fontSize: '13px' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
                 {position ? position.title : 'Elective Candidate'} • {candidate.department || 'General Membership'}
               </div>
             </div>
@@ -161,7 +161,7 @@ export const CandidateManifestoModal: React.FC<CandidateManifestoModalProps> = (
         <div style={{ 
           padding: '18px 28px', 
           borderTop: '1px solid var(--border)', 
-          background: '#F8FAFC', 
+          background: 'var(--surface-alt)', 
           display: 'flex', 
           justifyContent: 'space-between',
           alignItems: 'center'
